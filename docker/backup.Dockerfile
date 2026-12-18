@@ -3,7 +3,7 @@
 # Pre-installed with sqlite, tzdata, MinIO client, and kubectl
 # Used for both sidecar and centralized CronJob backup
 ############################
-FROM alpine:3.24.3
+FROM alpine:3.25.1
 
 # Install required tools
 RUN apk upgrade --no-cache && apk add --no-cache ca-certificates sqlite tzdata curl \

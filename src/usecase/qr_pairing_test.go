@@ -155,6 +155,26 @@ func TestQRSecretRotationPublishesCurrentImage(t *testing.T) {
 		t.Fatal("invalidated QR image still exists")
 	}
 }
+func TestQRRotationStopsIfPreviousImageCannotBeRemoved(t *testing.T) {
+	qrTestManager(t)
+	s := &qrPairingSession{changed: make(chan struct{})}
+	// A nonempty directory makes removal fail even when the test runs as root.
+	s.response.ImagePath = t.TempDir()
+	if err := os.WriteFile(s.response.ImagePath+"/entry", nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.publish("replacement", time.Now().Add(time.Minute)); err == nil {
+		t.Fatal("rotation succeeded despite a cleanup failure")
+	}
+	images, err := os.ReadDir(config.PathQrCode)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(images) != 0 {
+		t.Fatal("failed rotation left a new QR image behind")
+	}
+}
+
 func TestQRStopsBeforeStartingReplacement(t *testing.T) {
 	m, p := qrTestManager(t)
 	if _, err := m.login(context.Background(), func() pairingClient { return p }); err != nil {

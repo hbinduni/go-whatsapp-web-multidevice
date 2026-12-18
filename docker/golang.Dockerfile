@@ -1,7 +1,7 @@
 ############################
 # STEP 1 build executable binary
 ############################
-FROM golang:1.27.4-alpine3.24 AS builder
+FROM golang:1.27.5-alpine3.25 AS builder
 RUN apk upgrade --no-cache && apk add --no-cache gcc musl-dev gcompat
 WORKDIR /whatsapp
 COPY ./src .
@@ -14,7 +14,7 @@ RUN go build -a -ldflags="-w -s" -o /app/whatsapp
 #############################
 ## STEP 2 build a smaller image
 #############################
-FROM alpine:3.24.3
+FROM alpine:3.25.1
 # Link the GHCR package to its source repo so the repository's GITHUB_TOKEN
 # inherits push access (avoids manual "Manage Actions access" UI grants).
 LABEL org.opencontainers.image.source=https://github.com/hbinduni/go-whatsapp-web-multidevice

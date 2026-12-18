@@ -58,17 +58,22 @@ func (service serviceUser) Info(ctx context.Context, request domainUser.InfoRequ
 		}
 
 		data := domainUser.InfoResponseData{
-			Status:    userInfo.Status,
-			PictureID: userInfo.PictureID,
-			Devices:   device,
-		}
-		if userInfo.VerifiedName != nil {
-			data.VerifiedName = fmt.Sprintf("%v", *userInfo.VerifiedName)
+			VerifiedName: verifiedBusinessName(userInfo.VerifiedName),
+			Status:       userInfo.Status,
+			PictureID:    userInfo.PictureID,
+			Devices:      device,
 		}
 		response.Data = append(response.Data, data)
 	}
 
 	return response, nil
+}
+
+func verifiedBusinessName(name *types.VerifiedName) string {
+	if name == nil {
+		return ""
+	}
+	return name.Details.GetVerifiedName()
 }
 
 func (service serviceUser) Avatar(ctx context.Context, request domainUser.AvatarRequest) (response domainUser.AvatarResponse, err error) {

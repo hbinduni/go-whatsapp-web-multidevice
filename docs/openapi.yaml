@@ -1816,6 +1816,11 @@ paths:
                 title:
                   type: string
                   example: 'Example Group Title'
+                member_share_group_history_mode:
+                  type: string
+                  description: Who can share group history with new members.
+                  enum: [admin_share, all_member_share]
+                  default: all_member_share
                 participants:
                   type: array
                   items:

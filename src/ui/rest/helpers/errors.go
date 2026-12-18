@@ -7,6 +7,7 @@ import (
 	pkgError "github.com/aldinokemal/go-whatsapp-web-multidevice/pkg/error"
 	"github.com/aldinokemal/go-whatsapp-web-multidevice/pkg/utils"
 	"github.com/gofiber/fiber/v2"
+	"go.mau.fi/whatsmeow"
 )
 
 // HandleError returns a proper HTTP error response without panicking.
@@ -15,6 +16,9 @@ import (
 func HandleError(c *fiber.Ctx, err error) error {
 	if err == nil {
 		return nil
+	}
+	if errors.Is(err, whatsmeow.ErrRecipientNotOnWhatsApp) {
+		err = pkgError.ErrUserNotRegistered
 	}
 
 	response := utils.ResponseData{

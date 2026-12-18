@@ -4,8 +4,21 @@ import (
 	"testing"
 
 	domainUser "github.com/aldinokemal/go-whatsapp-web-multidevice/domains/user"
+	"go.mau.fi/whatsmeow/proto/waVnameCert"
 	"go.mau.fi/whatsmeow/types"
+	"google.golang.org/protobuf/proto"
 )
+
+func TestVerifiedBusinessName(t *testing.T) {
+	name := &types.VerifiedName{Certificate: &waVnameCert.VerifiedNameCertificate{Signature: []byte("signature")}}
+	if verifiedBusinessName(nil) != "" || verifiedBusinessName(name) != "" {
+		t.Fatal("missing business details should produce an empty name")
+	}
+	name.Details = &waVnameCert.VerifiedNameCertificate_Details{VerifiedName: proto.String("Example Shop")}
+	if got := verifiedBusinessName(name); got != "Example Shop" {
+		t.Fatalf("expected only the display name, got %q", got)
+	}
+}
 
 func TestMapPrivacySettings(t *testing.T) {
 	settings := &types.PrivacySettings{

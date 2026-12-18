@@ -60,10 +60,11 @@ func (service serviceGroup) CreateGroup(ctx context.Context, request domainGroup
 	}
 
 	groupConfig := whatsmeow.ReqCreateGroup{
-		Name:              request.Title,
-		Participants:      participantsJID,
-		GroupParent:       types.GroupParent{},
-		GroupLinkedParent: types.GroupLinkedParent{},
+		Name:                        request.Title,
+		Participants:                participantsJID,
+		MemberShareGroupHistoryMode: request.MemberShareGroupHistoryMode,
+		GroupParent:                 types.GroupParent{},
+		GroupLinkedParent:           types.GroupLinkedParent{},
 	}
 
 	groupInfo, err := whatsapp.GetClient().CreateGroup(ctx, groupConfig)
@@ -209,9 +210,9 @@ func (service serviceGroup) GetGroupRequestParticipants(ctx context.Context, req
 		// Try contact store first (for known contacts)
 		if contact, err := whatsapp.GetClient().Store.Contacts.GetContact(ctx, participant.JID); err == nil && contact.FullName != "" {
 			displayName = contact.FullName
-		} else if info, ok := userInfoMap[participant.JID]; ok && info.VerifiedName != nil && info.VerifiedName.Details != nil {
+		} else if info, ok := userInfoMap[participant.JID]; ok {
 			// Fall back to verified business name
-			displayName = info.VerifiedName.Details.GetVerifiedName()
+			displayName = verifiedBusinessName(info.VerifiedName)
 		}
 
 		result = append(result, domainGroup.GetGroupRequestParticipantsResponse{

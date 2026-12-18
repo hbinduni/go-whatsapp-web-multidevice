@@ -143,6 +143,16 @@ func TestValidateCreateGroup(t *testing.T) {
 	}
 }
 
+func TestCreateGroupHistorySharing(t *testing.T) {
+	request := domainGroup.CreateGroupRequest{Title: "Test", Participants: []string{"123@s.whatsapp.net"}}
+	request.MemberShareGroupHistoryMode = "admin_share"
+	assert.NoError(t, ValidateCreateGroup(t.Context(), request))
+	request.MemberShareGroupHistoryMode = "all_member_share"
+	assert.NoError(t, ValidateCreateGroup(t.Context(), request))
+	request.MemberShareGroupHistoryMode = "admin_add"
+	assert.Error(t, ValidateCreateGroup(t.Context(), request))
+}
+
 func TestValidateParticipant(t *testing.T) {
 	type args struct {
 		request domainGroup.ParticipantRequest

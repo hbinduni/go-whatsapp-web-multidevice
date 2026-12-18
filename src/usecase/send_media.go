@@ -365,6 +365,7 @@ func (service serviceSend) SendVideo(ctx context.Context, request domainSend.Vid
 
 	msg := &waE2E.Message{VideoMessage: &waE2E.VideoMessage{
 		URL:                 proto.String(uploaded.URL),
+		StreamingSidecar:    uploaded.StreamingSidecar,
 		Mimetype:            proto.String(http.DetectContentType(dataWaVideo)),
 		Caption:             proto.String(request.Caption),
 		FileLength:          proto.Uint64(uploaded.FileLength),

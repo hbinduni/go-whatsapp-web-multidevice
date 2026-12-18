@@ -166,15 +166,18 @@ func (s *qrPairingSession) publish(code string, expiry time.Time) error {
 		return fmt.Errorf("render WhatsApp QR: %w", err)
 	}
 	s.mu.Lock()
-	previous := s.response.ImagePath
+	defer s.mu.Unlock()
+	// Retire the old image before readers can observe the replacement.
+	if previous := s.response.ImagePath; previous != "" {
+		if err := os.Remove(previous); err != nil && !errors.Is(err, os.ErrNotExist) {
+			_ = os.Remove(filename)
+			return fmt.Errorf("remove previous WhatsApp QR: %w", err)
+		}
+	}
 	s.response = domainApp.LoginResponse{Code: code, ImagePath: filename, SessionID: s.id, ExpiresAt: expiry.UnixMilli()}
 	s.expires = expiry
 	close(s.changed)
 	s.changed = make(chan struct{})
-	s.mu.Unlock()
-	if previous != "" {
-		_ = os.Remove(previous)
-	}
 	return nil
 }
 

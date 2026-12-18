@@ -8,6 +8,7 @@ import (
 	pkgError "github.com/aldinokemal/go-whatsapp-web-multidevice/pkg/error"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"go.mau.fi/whatsmeow"
+	"go.mau.fi/whatsmeow/types"
 )
 
 func ValidateJoinGroupWithLink(ctx context.Context, request domainGroup.JoinGroupWithLinkRequest) error {
@@ -51,6 +52,9 @@ func ValidateCreateGroup(ctx context.Context, request domainGroup.CreateGroupReq
 		validation.Field(&request.Title, validation.Required),
 		validation.Field(&request.Participants, validation.Required),
 		validation.Field(&request.Participants, validation.Each(validation.Required)),
+		validation.Field(&request.MemberShareGroupHistoryMode, validation.In(
+			types.GroupMemberShareGroupHistoryModeAdmin, types.GroupMemberShareGroupHistoryModeAllMember,
+		)),
 	)
 
 	if err != nil {

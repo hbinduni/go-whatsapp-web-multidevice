@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"go.mau.fi/whatsmeow"
+	"go.mau.fi/whatsmeow/types"
 )
 
 // NOTE: IGroupUsecase is now defined in interfaces.go with proper segregation
@@ -18,8 +19,9 @@ type LeaveGroupRequest struct {
 }
 
 type CreateGroupRequest struct {
-	Title        string   `json:"title" form:"title"`
-	Participants []string `json:"participants" form:"participants"`
+	Title                       string                                 `json:"title" form:"title"`
+	Participants                []string                               `json:"participants" form:"participants"`
+	MemberShareGroupHistoryMode types.GroupMemberShareGroupHistoryMode `json:"member_share_group_history_mode,omitempty" form:"member_share_group_history_mode"`
 }
 
 type ParticipantRequest struct {
