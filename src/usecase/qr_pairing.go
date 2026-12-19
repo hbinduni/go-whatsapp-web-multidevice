@@ -25,6 +25,7 @@ import (
 type qrPairingManager struct {
 	mu      sync.Mutex
 	session *qrPairingSession
+	phone   *phonePairingSession
 }
 
 var pairings qrPairingManager
@@ -45,6 +46,11 @@ type whatsappPairingClient struct{ *whatsmeow.Client }
 func (c whatsappPairingClient) HasSession() bool { return c.Store.ID != nil || c.IsLoggedIn() }
 
 func (m *qrPairingManager) stopLocked() {
+	if m.phone != nil {
+		m.phone.cancel()
+		<-m.phone.done
+		m.phone = nil
+	}
 	if m.session != nil {
 		m.session.stop()
 		m.session = nil
@@ -54,6 +60,9 @@ func (m *qrPairingManager) stopLocked() {
 func (m *qrPairingManager) login(ctx context.Context, getClient func() pairingClient) (domainApp.LoginResponse, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.phone != nil {
+		m.stopLocked()
+	}
 	client := getClient()
 	if client == nil {
 		return domainApp.LoginResponse{}, pkgError.ErrWaCLI

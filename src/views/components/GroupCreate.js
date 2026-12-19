@@ -4,6 +4,7 @@ export default {
         return {
             loading: false,
             title: '',
+            historyMode: 'all_member_share',
             participants: ['', ''],
         }
     },
@@ -60,6 +61,7 @@ export default {
             try {
                 let response = await window.http.post(`/group`, {
                     title: this.title,
+                    member_share_group_history_mode: this.historyMode,
                     // sanitize participants list
                     participants: this.participants
                         .filter(p => !this.isEmpty(p))
@@ -78,6 +80,7 @@ export default {
         },
         handleReset() {
             this.title = '';
+            this.historyMode = 'all_member_share';
             this.participants = ['', ''];
         },
     },
@@ -107,6 +110,13 @@ export default {
                            aria-label="Group Name">
                 </div>
                 
+                <div class="field">
+                    <label for="group-history-sharing">Who can share chat history with new members?</label>
+                    <select id="group-history-sharing" v-model="historyMode">
+                        <option value="all_member_share">All members</option>
+                        <option value="admin_share">Admins only</option>
+                    </select>
+                </div>
                 <div class="field">
                     <label>Participants</label>
                     <div style="display: flex; flex-direction: column; gap: 5px">

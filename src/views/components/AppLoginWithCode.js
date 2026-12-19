@@ -3,16 +3,13 @@ export default {
     props: {
         connected: {
             type: Array,
-            default: [],
+            default: null,
         }
     },
     watch: {
         connected: function(val) {
             if (val) {
-                // reset form
-                this.phone = '';
-                this.pair_code = null;
-
+                this.resetPairing();
                 $('#modalLoginWithCode').modal('hide');
             }
         },
@@ -22,6 +19,10 @@ export default {
             phone: '',
             submitting: false,
             pair_code: null,
+            pairStatus: '',
+            session: null,
+            timer: null,
+            controller: null,
         };
     },
     methods: {
@@ -30,6 +31,7 @@ export default {
                 if (this.connected) throw Error('You are already logged in.');
 
                 $('#modalLoginWithCode').modal({
+                    onHide: () => this.resetPairing(),
                     onApprove: function() {
                         return false;
                     },
@@ -38,26 +40,62 @@ export default {
                 showErrorInfo(err);
             }
         },
-        async handleSubmit() {
-            if (this.submitting) return;
-            try {
-                this.submitting = true;
-                const { data } = await http.get(`/app/login-with-code`, {
-                    params: {
-                        phone: this.phone,
-                    },
-                });
-                this.pair_code = data.results.pair_code;
-            } catch (err) {
-                if (err.response) {
-                    showErrorInfo(err.response.data.message);
-                }else{
-                    showErrorInfo(err.message);
-                }
-            } finally {
-                this.submitting = false;
+        resetPairing() {
+            clearTimeout(this.timer);
+            this.timer = null;
+            this.controller?.abort();
+            this.controller = null;
+            this.session = null;
+            this.pair_code = null;
+            this.pairStatus = '';
+            this.submitting = false;
+            this.phone = '';
+        },
+        displayCode(result) {
+            this.pairStatus = result.status || 'ready';
+            this.pair_code = this.pairStatus === 'ready' ? result.pair_code : null;
+            if (this.session && ['ready', 'refreshing'].includes(this.pairStatus)) {
+                this.timer = setTimeout(() => this.pollCode(), 2000);
+            } else {
+                this.session = null;
             }
         },
+        async pollCode() {
+            clearTimeout(this.timer);
+            this.timer = null;
+            if (!this.session) return;
+            const {signal} = this.controller;
+            try {
+                const {data} = await window.http.get('/app/login-with-code/status', {
+                    signal, timeout: 10000, headers: {'X-Pair-Session': this.session},
+                });
+                if (!signal.aborted) this.displayCode(data.results);
+            } catch (err) {
+                if (!signal.aborted) this.displayCode({status: err.response?.status === 404 ? 'expired' : 'failed'});
+            }
+        },
+        async handleSubmit() {
+            if (this.submitting || !this.phone.trim()) return;
+            const phone = this.phone.trim();
+            this.resetPairing();
+            this.phone = phone;
+            this.controller = new AbortController();
+            const {signal} = this.controller;
+            try {
+                this.submitting = true;
+                const {data} = await window.http.get('/app/login-with-code', {params: {phone}, signal});
+                if (signal.aborted) return;
+                this.session = data.results.pair_session_id;
+                this.displayCode(data.results);
+            } catch (err) {
+                if (!signal.aborted) showErrorInfo(err.response?.data?.message || err.message);
+            } finally {
+                if (!signal.aborted) this.submitting = false;
+            }
+        },
+    },
+    beforeUnmount() {
+        this.resetPairing();
     },
     template: `
     <div class="green card" @click="openModal" style="cursor: pointer">
@@ -74,35 +112,40 @@ export default {
     <div class="ui small modal" id="modalLoginWithCode">
         <i class="close icon"></i>
         <div class="header">
-            Getting Pair Code
+            Link with a phone number
         </div>
         <div class="content">
             <div class="ui message info">
                 <div class="header">How to pair?</div>
                 <ol>
-                    <li>Open your Whatsapp</li>
-                    <li>Link a device</li>
-                    <li>Link with pair code</li>
+                    <li>Open Linked devices in WhatsApp and tap Link a device.</li>
+                    <li>Choose Link with phone number instead and enter the code shown here.</li>
                 </ol>
             </div>
             
             <div class="ui form">
                 <div class="field">
-                    <label>Phone</label>
-                    <input type="text" v-model="phone" placeholder="Type your phone number"
-                        @keyup.enter="handleSubmit" :disabled="submitting">
-                    <small>Enter to submit</small>
-                </div>
-            </div>
-            
-            <div class="ui grid" v-if="pair_code">
-                <div class="ui two column centered grid">
-                    <div class="column center aligned">
-                        <div class="header">Pair Code</div>
-                        <p style="font-size: 32px">{{ pair_code }}</p>
-                        
+                    <label for="pair-phone">Phone number with country code</label>
+                    <div class="ui action input">
+                        <input id="pair-phone" type="tel" v-model="phone" placeholder="Phone number"
+                            @keyup.enter="handleSubmit" :disabled="submitting || !!session">
+                        <button type="button" class="ui positive button" :class="{loading: submitting}"
+                            :disabled="submitting || !!session || !phone.trim()" @click="handleSubmit">
+                            {{ pairStatus ? 'Get new code' : 'Get code' }}
+                        </button>
                     </div>
                 </div>
+            </div>
+            <div aria-live="polite">
+                <div class="ui center aligned segment" v-if="pair_code">
+                    <div class="header">Pairing code</div>
+                    <strong style="font-size: 32px; letter-spacing: .08em">{{ pair_code }}</strong>
+                </div>
+                <p v-else-if="pairStatus === 'refreshing'">Getting a replacement code…</p>
+                <p v-else-if="pairStatus === 'manual_refresh'">WhatsApp needs you to request a new code.</p>
+                <p v-else-if="pairStatus === 'expired'">This code expired. Request a new code.</p>
+                <p v-else-if="pairStatus === 'failed'">Pairing stopped. Request a new code to try again.</p>
+                <p v-else-if="pairStatus === 'paired'">Device linked.</p>
             </div>
         </div>
     </div>

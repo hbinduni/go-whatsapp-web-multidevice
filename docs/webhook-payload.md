@@ -69,6 +69,23 @@ All webhook payloads share these common fields:
 
 ## Message Events
 
+### Optional message flags in v2.0.25
+
+These top-level booleans appear only when true. A message can carry more
+than one flag. Missing flags mean false. Existing text, media, `forwarded`,
+`view_once`, and signature fields keep their previous meanings.
+
+| Field | Meaning |
+|---|---|
+| `audio_sticker` | WhatsApp identified the audio as a sticker. Continue reading the existing audio or media field. |
+| `spoiler` | The payload includes the original content. Hide it in previews and show it only when the viewer chooses to reveal it. |
+| `group_mentioned` | WhatsApp marked the message as a group mention. An ordinary text mention alone does not set this flag. |
+| `bot_forwarded` | WhatsApp identified the message as forwarded by a bot. Check the existing `forwarded` field independently. |
+
+For example, a message can include both `"spoiler": true` and
+`"bot_forwarded": true` alongside its existing `message` object.
+Consumers with strict schemas should allow these optional keys.
+
 ### Text Message
 
 ```json

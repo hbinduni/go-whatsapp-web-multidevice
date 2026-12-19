@@ -18,6 +18,7 @@ func InitRestApp(app fiber.Router, service domainApp.IAppUsecase) App {
 	rest := App{Service: service}
 	app.Get("/app/login", rest.Login)
 	app.Get("/app/login-with-code", rest.LoginWithCode)
+	app.Get("/app/login-with-code/status", rest.PairCodeStatus)
 	app.Get("/app/logout", rest.Logout)
 	app.Get("/app/reconnect", rest.Reconnect)
 	app.Get("/app/devices", rest.Devices)
@@ -50,6 +51,7 @@ func (handler *App) Login(c *fiber.Ctx) error {
 }
 
 func (handler *App) LoginWithCode(c *fiber.Ctx) error {
+	c.Set(fiber.HeaderCacheControl, "no-store")
 	pairCode, err := handler.Service.LoginWithCode(c.UserContext(), c.Query("phone"))
 	if err != nil {
 		return helpers.HandleError(c, err)
@@ -59,10 +61,19 @@ func (handler *App) LoginWithCode(c *fiber.Ctx) error {
 		Status:  200,
 		Code:    "SUCCESS",
 		Message: "Login with code success",
-		Results: map[string]any{
-			"pair_code": pairCode,
-		},
+		Results: pairCode,
 	})
+}
+
+func (handler *App) PairCodeStatus(c *fiber.Ctx) error {
+	c.Set(fiber.HeaderCacheControl, "no-store")
+	status, ok := handler.Service.PairCodeStatus(c.Get("X-Pair-Session"))
+	if !ok {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"code": "PAIR_SESSION_NOT_FOUND", "message": "Pairing session not found",
+		})
+	}
+	return helpers.HandleSuccess(c, "Pairing status", status)
 }
 
 func (handler *App) Logout(c *fiber.Ctx) error {

@@ -7,7 +7,8 @@ import (
 
 type IAppUsecase interface {
 	Login(ctx context.Context) (response LoginResponse, err error)
-	LoginWithCode(ctx context.Context, phoneNumber string) (loginCode string, err error)
+	LoginWithCode(ctx context.Context, phoneNumber string) (PhonePairResponse, error)
+	PairCodeStatus(sessionID string) (PhonePairResponse, bool)
 	Logout(ctx context.Context) (err error)
 	Reconnect(ctx context.Context) (err error)
 	ReconnectIfPaired(ctx context.Context) error
@@ -36,6 +37,12 @@ type LoginResponse struct {
 	ImagePath string        `json:"image_path"`
 	Duration  time.Duration `json:"duration"`
 	Code      string        `json:"code"`
+}
+
+type PhonePairResponse struct {
+	PairCode      string `json:"pair_code,omitempty"`
+	PairSessionID string `json:"pair_session_id,omitempty"`
+	Status        string `json:"status"`
 }
 
 // ClientStatusResponse contains the current client connection status

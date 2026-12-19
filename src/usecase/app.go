@@ -35,52 +35,21 @@ func (service *serviceApp) Login(ctx context.Context) (domainApp.LoginResponse, 
 	})
 }
 
-func (service *serviceApp) LoginWithCode(ctx context.Context, phoneNumber string) (loginCode string, err error) {
-	pairings.mu.Lock()
-	defer pairings.mu.Unlock()
-	if err = validations.ValidateLoginWithCode(ctx, phoneNumber); err != nil {
-		return loginCode, err
+func (service *serviceApp) LoginWithCode(ctx context.Context, phoneNumber string) (domainApp.PhonePairResponse, error) {
+	if err := validations.ValidateLoginWithCode(ctx, phoneNumber); err != nil {
+		return domainApp.PhonePairResponse{}, err
 	}
+	return pairings.loginPhone(ctx, phoneNumber, func() phoneClient {
+		client := whatsapp.GetClient()
+		if client == nil {
+			return nil
+		}
+		return whatsappPairingClient{client}
+	})
+}
 
-	client := whatsapp.GetClient()
-	if client == nil {
-		return "", pkgError.ErrWaCLI
-	}
-	// detect is already logged in
-	if client.Store.ID != nil || client.IsLoggedIn() {
-		return loginCode, pkgError.ErrAlreadyLoggedIn
-	}
-
-	// Tear down any in-flight QR pairing first — otherwise its session competes
-	// with PairPhone and the code handshake never completes (companion_finish is
-	// never processed, so the device is never registered).
-	pairings.stopLocked()
-
-	// reconnect first
-	if err = service.reconnect(); err != nil {
-		return loginCode, err
-	}
-
-	// refresh client reference after reconnect
-	client = whatsapp.GetClient()
-	if client.IsLoggedIn() || client.Store.ID != nil {
-		return loginCode, pkgError.ErrAlreadyLoggedIn
-	}
-
-	loginCode, err = client.PairPhone(ctx, phoneNumber, true, whatsmeow.PairClientChrome, "Chrome (Linux)")
-	if err != nil {
-		logrus.Errorf("Error pairing phone: %v", err)
-		return loginCode, err
-	}
-
-	logrus.Debugf("Phone pairing completed - IsConnected: %v, IsLoggedIn: %v",
-		client.IsConnected(), client.IsLoggedIn())
-
-	// Ensure global client is synchronized with service client
-	whatsapp.UpdateGlobalClient(client, whatsapp.GetDB())
-
-	logrus.Info("Phone pairing code generated; waiting for phone confirmation")
-	return loginCode, nil
+func (service *serviceApp) PairCodeStatus(sessionID string) (domainApp.PhonePairResponse, bool) {
+	return pairings.phoneStatus(sessionID)
 }
 
 func (service *serviceApp) Logout(ctx context.Context) (err error) {

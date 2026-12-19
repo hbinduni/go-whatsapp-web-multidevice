@@ -1,8 +1,10 @@
 openapi: "3.0.0"
 info:
   title: WhatsApp API MultiDevice
-  version: 6.13.1
-  description: This API is used for sending whatsapp via API
+  version: 2.0.25
+  description: |
+    Send and receive WhatsApp messages. The MessageWebhookFlags schema describes
+    optional fields on incoming message webhooks.
 servers:
   - url: http://localhost:3000
 tags:
@@ -49,9 +51,14 @@ paths:
       tags:
         - app
       summary: Login with pairing code
+      description: |
+        Starts a new phone pairing session and replaces any active phone or QR
+        session. Keep pair_session_id private and use the status endpoint to
+        follow rotations. Call this endpoint again only for a user-initiated retry.
       parameters:
         - name: phone
           in: query
+          required: true
           schema:
             type: string
           example: '628912344551'
@@ -69,6 +76,39 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorInternalServer'
+  /app/login-with-code/status:
+    get:
+      operationId: appPairCodeStatus
+      tags: [app]
+      summary: Read the current pairing code and session status
+      description: |
+        Read the same gateway every two seconds while ready or refreshing.
+        Polling never initiates pairing or sends a notification. Clear stale
+        codes immediately and stop polling for all other states.
+      parameters:
+        - name: X-Pair-Session
+          in: header
+          required: true
+          description: Private pair_session_id from the initial login response.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Current session state. Only ready includes a pairing code.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    example: SUCCESS
+                  message:
+                    type: string
+                  results:
+                    $ref: '#/components/schemas/PairCodeStatus'
+        '404':
+          description: Missing, unknown or replaced pairing session. Stop polling.
   /app/logout:
     get:
       operationId: appLogout
@@ -2902,6 +2942,34 @@ components:
               device:
                 type: string
                 example: '628960561XXX.0:64@s.whatsapp.net'
+    MessageWebhookFlags:
+      type: object
+      description: Optional top-level fields on a message webhook. Only true flags appear.
+      properties:
+        audio_sticker:
+          type: boolean
+          description: WhatsApp marked the audio as a sticker.
+        spoiler:
+          type: boolean
+          description: Hide the supplied content until the viewer chooses to reveal it.
+        group_mentioned:
+          type: boolean
+          description: WhatsApp wrapped the content as a group mention.
+        bot_forwarded:
+          type: boolean
+          description: WhatsApp marked the message as forwarded by a bot. Independent of forwarded.
+    PairCodeStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ready, refreshing, manual_refresh, paired, expired, failed]
+          description: For manual_refresh, wait for the user to request a new code.
+        pair_code:
+          type: string
+          description: Present only while ready.
+          example: ABCD-1234
     LoginWithCodeResponse:
       type: object
       properties:
@@ -2912,11 +2980,14 @@ components:
           type: string
           example: Success
         results:
-          type: object
-          properties:
-            pair_code:
-              type: string
-              example: ABCD-1234
+          allOf:
+            - $ref: '#/components/schemas/PairCodeStatus'
+            - type: object
+              required: [pair_session_id]
+              properties:
+                pair_session_id:
+                  type: string
+                  description: Private session identifier for subsequent status requests.
     LoginResponse:
       type: object
       properties:

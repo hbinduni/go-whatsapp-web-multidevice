@@ -107,6 +107,20 @@ func createMessagePayload(ctx context.Context, evt *events.Message) (map[string]
 	if forwarded {
 		body["forwarded"] = forwarded
 	}
+	// WhatsMeow unwraps these independently. Keep the existing media and
+	// forwarding fields intact and omit flags on ordinary messages.
+	if evt.IsAudioSticker {
+		body["audio_sticker"] = true
+	}
+	if evt.IsSpoiler {
+		body["spoiler"] = true
+	}
+	if evt.IsGroupMentioned {
+		body["group_mentioned"] = true
+	}
+	if evt.IsBotForwarded {
+		body["bot_forwarded"] = true
+	}
 	if timestamp := evt.Info.Timestamp.Format(time.RFC3339); timestamp != "" {
 		body["timestamp"] = timestamp
 	}

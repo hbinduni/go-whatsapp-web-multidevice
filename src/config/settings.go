@@ -7,7 +7,7 @@ import (
 var (
 	// Project version - independent fork of aldinokemal/go-whatsapp-web-multidevice
 	// Diverged at upstream v7.11.0, now maintained independently with different architecture
-	AppVersion             = "v2.0.24"
+	AppVersion             = "v2.0.25"
 	AppPort                = "3000"
 	AppHost                = "0.0.0.0"
 	AppDebug               = false
@@ -19,7 +19,7 @@ var (
 
 	// CORS Configuration
 	CORSAllowOrigins     = "" // Comma-separated list of allowed origins (empty = same-origin only, "*" = all origins)
-	CORSAllowHeaders     = "Origin, Content-Type, Accept, Authorization"
+	CORSAllowHeaders     = "Origin, Content-Type, Accept, Authorization, X-Pair-Session"
 	CORSAllowMethods     = "GET, POST, PUT, DELETE, OPTIONS"
 	CORSAllowCredentials = false // Allow credentials (cookies, authorization headers)
 

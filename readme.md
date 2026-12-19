@@ -360,7 +360,9 @@ You can fork or edit this source code !
 ### HTTP REST API
 
 - [API Specification Document](https://bump.sh/aldinokemal/doc/go-whatsapp-web-multidevice).
-- Check [docs/openapi.yml](./docs/openapi.yaml) for detailed API specifications.
+- Check [docs/openapi.yaml](./docs/openapi.yaml) for detailed API specifications.
+- See [phone pairing and code refresh](./docs/qr-pairing.md#phone-pairing-and-code-refresh) for session polling and [message flags](./docs/webhook-payload.md#optional-message-flags-in-v2025) for incoming message metadata.
+- In **Create Group**, choose **All members** (default) or **Admins only** to control who can share chat history with new members. API clients can set `member_share_group_history_mode` to `all_member_share` or `admin_share` on `POST /group`.
 - Use [SwaggerEditor](https://editor.swagger.io) to visualize the API.
 - Generate HTTP clients using [openapi-generator](https://openapi-generator.tech/#try).
 
@@ -368,6 +370,7 @@ You can fork or edit this source code !
 |---------|----------------------------------------|--------|-------------------------------------|
 | ✅       | Login with Scan QR                     | GET    | /app/login                          |
 | ✅       | Login With Pair Code                   | GET    | /app/login-with-code                |
+| ✅       | Pair Code Status                       | GET    | /app/login-with-code/status         |
 | ✅       | Logout                                 | GET    | /app/logout                         |  
 | ✅       | Reconnect                              | GET    | /app/reconnect                      |
 | ✅       | Devices                                | GET    | /app/devices                        |
