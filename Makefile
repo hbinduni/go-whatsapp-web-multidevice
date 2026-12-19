@@ -32,10 +32,9 @@ GHCR_IMAGE_LATEST=$(GHCR_IMAGE):latest
 
 # Backup sidecar image variables
 BACKUP_IMAGE_NAME=wa-backup-sidecar
-BACKUP_VERSION?=1.0.0
+BACKUP_VERSION?=1.2.0
 GHCR_BACKUP_IMAGE=$(GHCR_REGISTRY)/$(GITHUB_USER)/$(BACKUP_IMAGE_NAME)
 GHCR_BACKUP_IMAGE_VERSIONED=$(GHCR_BACKUP_IMAGE):$(BACKUP_VERSION)
-GHCR_BACKUP_IMAGE_LATEST=$(GHCR_BACKUP_IMAGE):latest
 
 # Default target
 .DEFAULT_GOAL := help
@@ -396,21 +395,18 @@ docker-build-backup:
 	@echo "  Image Name: $(BACKUP_IMAGE_NAME)"
 	@echo "  Version: $(BACKUP_VERSION)"
 	@echo ""
-	docker build -f $(BACKUP_DOCKER_FILE) -t $(GHCR_BACKUP_IMAGE_VERSIONED) -t $(GHCR_BACKUP_IMAGE_LATEST) .
+	docker build --platform linux/amd64 -f $(BACKUP_DOCKER_FILE) -t $(GHCR_BACKUP_IMAGE_VERSIONED) ./docker
 	@echo ""
-	@echo "Backup sidecar images built:"
+	@echo "Backup sidecar image built:"
 	@echo "  - $(GHCR_BACKUP_IMAGE_VERSIONED)"
-	@echo "  - $(GHCR_BACKUP_IMAGE_LATEST)"
 
 ## docker-push-backup: Push backup sidecar to GHCR
 docker-push-backup:
 	@echo "Pushing backup sidecar to GHCR..."
 	docker push $(GHCR_BACKUP_IMAGE_VERSIONED)
-	docker push $(GHCR_BACKUP_IMAGE_LATEST)
 	@echo ""
 	@echo "Backup sidecar pushed:"
 	@echo "  docker pull $(GHCR_BACKUP_IMAGE_VERSIONED)"
-	@echo "  docker pull $(GHCR_BACKUP_IMAGE_LATEST)"
 
 ## docker-release-backup: Build and push backup sidecar
 docker-release-backup: docker-build-backup docker-push-backup
@@ -419,7 +415,6 @@ docker-release-backup: docker-build-backup docker-push-backup
 	@echo "Backup sidecar released successfully!"
 	@echo "========================================="
 	@echo "  - $(GHCR_BACKUP_IMAGE_VERSIONED)"
-	@echo "  - $(GHCR_BACKUP_IMAGE_LATEST)"
 	@echo "========================================="
 
 ## version-up: Increment patch version (e.g., v2.0.7 -> v2.0.8)
