@@ -91,6 +91,11 @@ jobs:
           cache-from: type=gha,scope=gowa
           cache-to: type=gha,mode=max,scope=gowa
 
+      - name: Verify online backup with a live WAL in the release image
+        run: |
+          docker run --rm -i --network none --entrypoint /bin/sh \
+            "${{ env.IMAGE_BASE }}:${{ steps.ver.outputs.version }}" -eu < scripts/test-backup-chatstorage.sh
+
   image-audit:
     needs: build
     runs-on: ubuntu-latest

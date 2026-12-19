@@ -1,0 +1,25 @@
+#!/bin/sh
+# Run from the application working directory. Reserve stdout for the database.
+set -eu
+umask 077
+work=$(mktemp -d /tmp/chatstorage.XXXXXXXX)
+trap 'rm -rf "$work"' EXIT
+snapshot=$work/snapshot.db
+
+# An online backup includes committed WAL frames without forcing a checkpoint.
+sqlite3 -batch -bail -readonly -cmd '.timeout 15000' storages/chatstorage.db \
+    ".backup $snapshot"
+# Only the private copy changes journal mode. It must open without a WAL or SHM.
+mode=$(sqlite3 -batch -bail "$snapshot" 'PRAGMA journal_mode=DELETE;')
+test "$mode" = delete
+check=$(sqlite3 -batch -bail -readonly "file:$snapshot?immutable=1" \
+    "PRAGMA quick_check(1);
+     SELECT count(*) FROM sqlite_schema WHERE type='table' AND name IN ('chats','messages');")
+if [ "$check" != "ok
+2" ]; then
+    echo "Snapshot failed SQLite or chat schema validation" >&2
+    exit 1
+fi
+digest=$(sha256sum "$snapshot")
+printf 'snapshot_sha256=%s\n' "${digest%% *}" >&2
+cat "$snapshot"

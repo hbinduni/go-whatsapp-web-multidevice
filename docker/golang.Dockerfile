@@ -19,7 +19,8 @@ FROM alpine:3.25.1
 # inherits push access (avoids manual "Manage Actions access" UI grants).
 LABEL org.opencontainers.image.source=https://github.com/hbinduni/go-whatsapp-web-multidevice
 # Minimum patched versions also invalidate older cached package-install layers.
-RUN apk upgrade --no-cache && apk add --no-cache ca-certificates ffmpeg tzdata 'libexpat>=2.10.0-r0' 'zlib>=1.4-r0'
+RUN apk upgrade --no-cache && apk add --no-cache ca-certificates ffmpeg sqlite tzdata 'libexpat>=2.10.0-r0' 'zlib>=1.4-r0'
+COPY --chmod=755 scripts/backup-chatstorage /usr/local/bin/backup-chatstorage
 ENV TZ=UTC
 WORKDIR /app
 # Copy compiled from builder.
