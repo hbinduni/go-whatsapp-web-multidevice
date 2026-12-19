@@ -50,6 +50,18 @@ jobs:
           test "$(sqlite3 restored.db 'PRAGMA integrity_check;')" = ok
           test "$(sqlite3 restored.db 'SELECT id FROM test;')" = 42
           SH
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: docker/backup-tools/go.mod
+          cache-dependency-path: docker/backup-tools/go.sum
+      - name: Check the Go binaries in the image
+        run: |
+          container=$(docker create backup:check)
+          trap 'docker rm "$container" >/dev/null' EXIT
+          for binary in kubectl mc; do
+            docker cp "$container:/usr/local/bin/$binary" "$RUNNER_TEMP/$binary"
+            go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 -mode binary "$RUNNER_TEMP/$binary"
+          done
       - name: Scan the local image before publishing
         uses: aquasecurity/trivy-action@v0.36.0
         env:
